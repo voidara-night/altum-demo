@@ -1,0 +1,33 @@
+{
+  "name": "altum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Altum Dealership — lead qualification & follow-up platform",
+  "packageManager": "pnpm@10.11.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:migrate": "pnpm --filter @altum/api db:migrate",
+    "db:seed": "pnpm --filter @altum/api db:seed",
+    "db:studio": "pnpm --filter @altum/api db:studio",
+    "db:reset": "pnpm --filter @altum/api db:reset"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.6.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "prisma",
+      "@prisma/client",
+      "@prisma/engines"
+    ]
+  }
+}
