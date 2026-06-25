@@ -1,0 +1,149 @@
+// Altum Dealership — data model.
+// Enum values MUST match the string unions in @altum/shared (domain/enums.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Classification {
+  FILTER_A
+  FILTER_B
+  REJECT
+}
+
+enum FollowUpStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  APPOINTMENT
+  WON
+  LOST
+  NURTURE
+}
+
+enum CreditBand {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  NONE
+  UNKNOWN
+}
+
+enum DownPaymentBand {
+  LT_1000
+  B1000_2500
+  B2500_5000
+  GT_5000
+}
+
+enum IdType {
+  SSN
+  ITIN
+  DRIVER_LICENSE
+  PASSPORT
+  MATRICULA
+  NONE
+}
+
+enum TradeInBand {
+  NONE
+  LT_2000
+  B2000_5000
+  GT_5000
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageChannel {
+  WHATSAPP
+  SYSTEM
+}
+
+enum UserRole {
+  BDC_AGENT
+  ADMIN
+}
+
+model Dealer {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique // "houston-tx" | "wheeling-il"
+  city      String
+  state     String
+  // WhatsApp number for this location, E.164 — used to route inbound messages.
+  waPhone   String?
+  createdAt DateTime @default(now())
+
+  users User[]
+  leads Lead[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  dealerId     String
+  dealer       Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(BDC_AGENT)
+  createdAt    DateTime @default(now())
+
+  @@index([dealerId])
+}
+
+model Lead {
+  id            String   @id @default(cuid())
+  dealerId      String
+  dealer        Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  fullName      String
+  phone         String
+  preferredLang String   @default("es")
+
+  // The five pre-qualification answers.
+  creditScore   CreditBand
+  downPayment   DownPaymentBand
+  bankAccount   Boolean
+  idTypes       IdType[]
+  tradeIn       TradeInBand
+
+  // Scoring output (authoritative, computed server-side).
+  score             Int
+  classification    Classification
+  appliedRule       String?
+  scoreConfigVersion String
+
+  status    FollowUpStatus @default(NEW)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  messages Message[]
+
+  @@index([dealerId, classification])
+  @@index([dealerId, status])
+  @@index([dealerId, phone])
+}
+
+model Message {
+  id                String           @id @default(cuid())
+  leadId            String
+  lead              Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dealerId          String // denormalized for tenant-scoped queries
+  direction         MessageDirection
+  channel           MessageChannel   @default(WHATSAPP)
+  body              String
+  providerMessageId String?          @unique // idempotency for inbound webhooks
+  templateName      String?
+  createdAt         DateTime         @default(now())
+
+  @@index([leadId])
+  @@index([dealerId])
+}
